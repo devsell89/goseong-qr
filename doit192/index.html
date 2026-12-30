@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>매장 QR 안내</title><style>body{margin:0;background:#fffaf0;color:#103e33;display:grid;min-height:96vh;place-items:center;text-align:center;font:16px/1.7 system-ui;letter-spacing:-.04em}svg{width:58px;fill:none;stroke:currentColor;stroke-width:3}h1{font-size:23px;margin:16px 0 5px}p{margin:auto;color:#555d56}main{padding:20px}</style></head><body><main><svg viewBox="0 0 50 50"><path d="M2 14V2H14 M36 2H48V14 M48 36V48H36 M14 48H2V36 M10 10H20V20H10Z M30 10H40V20H30Z M10 30H20V40H10Z M28 30H35V36H41V42 M28 39H32"/></svg><h1>매장 QR로 입장해 주세요</h1><p>매장에 비치된 포스터의 QR 코드를<br>휴대폰 카메라로 스캔해 주세요.</p></main>
+<script>
+(async()=>{
+ const hash=location.hash.slice(1);
+ if(!hash)return;
+ history.replaceState(null,'',location.pathname);
+ const title=document.querySelector('h1'),hint=document.querySelector('p');
+ if(!/^[A-Za-z0-9_-]{43}$/.test(hash))return;
+ title.textContent='잠시만 기다려 주세요';hint.textContent='페이지를 열고 있어요.';
+ try{
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(hash.replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+ const res=await fetch('./page.bin',{cache:'no-store',referrerPolicy:'no-referrer'});
+ if(!res.ok)throw Error();
+ const buf=new Uint8Array(await res.arrayBuffer());
+ const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+ document.open();document.write(new TextDecoder().decode(html));document.close();
+ }catch{
+ title.textContent='페이지를 열 수 없어요';
+ hint.textContent='네트워크를 확인한 뒤 매장 QR을 다시 스캔해 주세요.';
+ }
+})();
+</script></body></html>
